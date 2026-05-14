@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "App user (Worker or Customer)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["worker", "customer"] },
+        "avatarUrl": { "type": "string" }
+      },
+      "required": ["userId", "name", "email", "role"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Service offered by a worker",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["serviceId", "userId", "serviceName", "price", "category"]
+    },
+    "PortfolioItem": {
+      "title": "PortfolioItem",
+      "description": "Image of work done by a worker",
+      "type": "object",
+      "properties": {
+        "imageId": { "type": "string" },
+        "userId": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["imageId", "userId", "imageUrl"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Worker review from a customer",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string" },
+        "workerId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["reviewId", "workerId", "userId", "rating", "userName", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Service booking request",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "workerId": { "type": "string" },
+        "workerName": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "bookingDate": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["bookingId", "customerId", "workerId", "status", "bookingDate"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "services/{serviceId}": {
+      "schema": "Service",
+      "description": "Service listings"
+    },
+    "portfolio/{imageId}": {
+      "schema": "PortfolioItem",
+      "description": "Worker portfolio images"
+    },
+    "reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Worker reviews"
+    },
+    "bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Service appointments"
+    }
+  }
+}

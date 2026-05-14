@@ -1,0 +1,12 @@
+{
+  "name": "Kaushalya Karnataka",
+  "description": "Local Skill Showcase App for connecting workers and customers in Karnataka.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "Firebase Authentication",
+    "Cloud Firestore",
+    "Firebase Storage"
+  ]
+}

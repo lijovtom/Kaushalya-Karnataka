@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.role in ['worker', 'customer'] &&
+             ( !('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 5000000) ) &&
+             ( !('bio' in data) || (data.bio is string && data.bio.size() <= 5000) ) &&
+             ( !('phone' in data) || (data.phone is string && data.phone.size() <= 60) );
+    }
+
+    function isValidPortfolio(data) {
+      return data.imageId is string && data.imageId.size() <= 128 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.imageUrl is string && data.imageUrl.size() <= 5000000 &&
+             data.createdAt is number;
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && 
+        incoming().userId == existing().userId &&
+        isValidUser(incoming());
+    }
+
+    // Services
+    match /services/{serviceId} {
+      allow read: if true;
+      allow create: if isOwner(incoming().userId) && 
+        incoming().keys().hasAll(['serviceId', 'userId', 'serviceName', 'price', 'category']);
+      allow update: if isOwner(existing().userId) && 
+        incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // Portfolio
+    match /portfolio/{imageId} {
+      allow read: if true;
+      allow create: if isOwner(incoming().userId) && isValidPortfolio(incoming());
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // Reviews
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isOwner(incoming().userId) && 
+        incoming().workerId != request.auth.uid; // Can't review yourself
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // Bookings
+    match /bookings/{bookingId} {
+      allow read: if isSignedIn() && (
+        existing().customerId == request.auth.uid || 
+        existing().workerId == request.auth.uid
+      );
+      allow create: if isOwner(incoming().customerId) && 
+        incoming().status == "pending";
+      allow update: if isSignedIn() && (
+        // Worker can accept/complete
+        (existing().workerId == request.auth.uid && 
+         incoming().diff(existing()).affectedKeys().hasOnly(['status'])) ||
+        // Customer can cancel
+        (existing().customerId == request.auth.uid && 
+         incoming().status == "cancelled" &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+      );
+    }
+    
+    // Connection test document
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
